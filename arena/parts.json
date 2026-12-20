@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "units": "mm, g, N*m, rpm, degrees",
+  "note": "Typical values for small hobby parts. Not measured from real products yet.",
+  "motors": {
+    "fast":     {"cost": 25, "mass": 10, "rpm": 1000, "stall_torque": 0.045, "about": "Pair of motors. High speed, weak push."},
+    "standard": {"cost": 25, "mass": 10, "rpm": 625,  "stall_torque": 0.060, "about": "Pair of motors. Middle speed and push."},
+    "strong":   {"cost": 25, "mass": 12, "rpm": 400,  "stall_torque": 0.100, "about": "Pair of motors. Slow, strong push."}
+  },
+  "wheels": {
+    "plastic":  {"cost": 5,  "mass": 6,  "radius": 16, "width": 7,  "grip": 0.6, "about": "Pair of wheels. Cheap and slippery."},
+    "rubber":   {"cost": 30, "mass": 9,  "radius": 16, "width": 9,  "grip": 0.9, "about": "Pair of wheels. Good grip."},
+    "silicone": {"cost": 35, "mass": 14, "radius": 16, "width": 13, "grip": 1.2, "about": "Pair of wheels. Best grip, wide."}
+  },
+  "battery": {
+    "small": {"cost": 5,  "mass": 35, "size": [32, 18, 12], "power": 0.8, "about": "Light. Motors get 80% power."},
+    "big":   {"cost": 10, "mass": 65, "size": [44, 24, 14], "power": 1.0, "about": "Heavier. Motors get full power."}
+  },
+  "front": {
+    "wedge": {"cost": 20, "mass_per_cm2": 0.78, "about": "Steel slope that gets under the other robot."},
+    "skirt": {"cost": 10, "mass_per_cm2": 0.78, "about": "Steel plate almost touching the ring. Stops wedges getting under the front. Can't lift."}
+  },
+  "ballast": {
+    "steel": {"cost": 5, "mass": 50, "size": [20, 20, 16], "about": "Extra weight, so wheels press harder."}
+  },
+  "sensors": {
+    "distance": {"cost": 5, "mass": 2, "range": 600, "spread": 12, "about": "Sees the other robot in a narrow beam."},
+    "edge":     {"cost": 2, "mass": 1, "about": "Sees the white line at the edge of the ring."}
+  },
+  "fixed": {"electronics_mass": 25, "chassis_mass_per_cm2": 0.3, "ground_clearance": 4}
+}

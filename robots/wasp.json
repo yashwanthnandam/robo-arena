@@ -1,0 +1,236 @@
+{
+ "schema": 1,
+ "name": "Wasp",
+ "color": "#19b5a5",
+ "chassis": {
+  "length": 98,
+  "width": 70,
+  "height": 36
+ },
+ "motors": "fast",
+ "wheels": {
+  "part": "silicone",
+  "axle_x": 0
+ },
+ "battery": {
+  "part": "big",
+  "x": -27,
+  "y": 0
+ },
+ "front": {
+  "part": "skirt",
+  "height": 18
+ },
+ "ballast": [
+  {
+   "part": "steel",
+   "x": 25,
+   "y": 25
+  }
+ ],
+ "sensors": [
+  {
+   "name": "eye_l",
+   "part": "distance",
+   "x": 47.0,
+   "y": 22,
+   "yaw": 14
+  },
+  {
+   "name": "eye_r",
+   "part": "distance",
+   "x": 47.0,
+   "y": -22,
+   "yaw": -14
+  },
+  {
+   "name": "line_l",
+   "part": "edge",
+   "x": 47.0,
+   "y": 31.0
+  },
+  {
+   "name": "line_r",
+   "part": "edge",
+   "x": 47.0,
+   "y": -31.0
+  }
+ ],
+ "brain": {
+  "rules": [
+   {
+    "name": "Back off the line",
+    "if": [
+     [
+      "line_l.white",
+      "==",
+      1
+     ],
+     [
+      "eye_l.ago_ms",
+      ">",
+      120
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 160
+     },
+     {
+      "left": 1,
+      "right": -1,
+      "ms": 200
+     }
+    ]
+   },
+   {
+    "name": "Back off the line (right)",
+    "if": [
+     [
+      "line_r.white",
+      "==",
+      1
+     ],
+     [
+      "eye_l.ago_ms",
+      ">",
+      120
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 160
+     },
+     {
+      "left": -1,
+      "right": 1,
+      "ms": 200
+     }
+    ]
+   },
+   {
+    "name": "Dodge",
+    "if": [
+     [
+      "eye_l.mm",
+      "<",
+      200
+     ],
+     [
+      "eye_r.mm",
+      "<",
+      600
+     ],
+     [
+      "eye_l.mm",
+      ">",
+      120
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -0.59,
+      "ms": 80
+     },
+     {
+      "left": 1,
+      "right": 0.02,
+      "ms": 160
+     }
+    ]
+   },
+   {
+    "name": "Keep pushing",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ],
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 1
+    }
+   },
+   {
+    "name": "Turn left to it",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": -0.4,
+     "right": 1
+    }
+   },
+   {
+    "name": "Turn right to it",
+    "if": [
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": -0.4
+    }
+   },
+   {
+    "name": "Lost it on the left",
+    "if": [
+     [
+      "eye_l.ago_ms",
+      "<",
+      600
+     ],
+     [
+      "eye_r.ago_ms",
+      ">",
+      600
+     ]
+    ],
+    "do": {
+     "left": -0.6,
+     "right": 0.6
+    }
+   },
+   {
+    "name": "Lost it on the right",
+    "if": [
+     [
+      "eye_r.ago_ms",
+      "<",
+      600
+     ]
+    ],
+    "do": {
+     "left": 0.6,
+     "right": -0.6
+    }
+   }
+  ],
+  "otherwise": {
+   "name": "Look around",
+   "do": {
+    "left": 0.5,
+    "right": -0.5
+   }
+  }
+ }
+}

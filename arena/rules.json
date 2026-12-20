@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "budget": 100,
+  "max_mass": 500,
+  "max_length": 100,
+  "max_width": 100,
+  "chassis": {"length": [50, 100], "width": [40, 96], "height": [24, 60]},
+  "front": {"height": [10, 40], "angle": [15, 60]},
+  "max_ballast": 6,
+  "max_sensors": 8,
+  "max_brain_rules": 24,
+  "max_steps_per_rule": 8,
+  "max_conditions": 6,
+  "ring_diameter": 770,
+  "ring_border": 25,
+  "ring_height": 25,
+  "round_seconds": 30,
+  "stuck_seconds": 5,
+  "starts": ["front", "side", "back"]
+}

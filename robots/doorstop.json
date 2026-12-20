@@ -1,0 +1,205 @@
+{
+ "schema": 1,
+ "name": "Doorstop",
+ "color": "#2f6bff",
+ "chassis": {
+  "length": 62,
+  "width": 72,
+  "height": 30
+ },
+ "motors": "standard",
+ "wheels": {
+  "part": "rubber",
+  "axle_x": -10
+ },
+ "battery": {
+  "part": "small",
+  "x": -13,
+  "y": 0
+ },
+ "front": {
+  "part": "wedge",
+  "height": 20,
+  "angle": 30
+ },
+ "ballast": [
+  {
+   "part": "steel",
+   "x": 16,
+   "y": 12
+  }
+ ],
+ "sensors": [
+  {
+   "name": "eye_l",
+   "part": "distance",
+   "x": 30,
+   "y": 20,
+   "yaw": 14
+  },
+  {
+   "name": "eye_r",
+   "part": "distance",
+   "x": 30,
+   "y": -20,
+   "yaw": -14
+  },
+  {
+   "name": "line_l",
+   "part": "edge",
+   "x": 30,
+   "y": 32
+  },
+  {
+   "name": "line_r",
+   "part": "edge",
+   "x": 30,
+   "y": -32
+  }
+ ],
+ "brain": {
+  "rules": [
+   {
+    "name": "Back off the line",
+    "if": [
+     [
+      "line_l.white",
+      "==",
+      1
+     ],
+     [
+      "eye_l.ago_ms",
+      ">",
+      120
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 160
+     },
+     {
+      "left": 1,
+      "right": -1,
+      "ms": 200
+     }
+    ]
+   },
+   {
+    "name": "Back off the line (right)",
+    "if": [
+     [
+      "line_r.white",
+      "==",
+      1
+     ],
+     [
+      "eye_l.ago_ms",
+      ">",
+      120
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 160
+     },
+     {
+      "left": -1,
+      "right": 1,
+      "ms": 200
+     }
+    ]
+   },
+   {
+    "name": "Keep pushing",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ],
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 1
+    }
+   },
+   {
+    "name": "Turn left to it",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 0.2,
+     "right": 1
+    }
+   },
+   {
+    "name": "Turn right to it",
+    "if": [
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 0.2
+    }
+   },
+   {
+    "name": "Lost it on the left",
+    "if": [
+     [
+      "eye_l.ago_ms",
+      "<",
+      600
+     ],
+     [
+      "eye_r.ago_ms",
+      ">",
+      600
+     ]
+    ],
+    "do": {
+     "left": -0.6,
+     "right": 0.6
+    }
+   },
+   {
+    "name": "Lost it on the right",
+    "if": [
+     [
+      "eye_r.ago_ms",
+      "<",
+      600
+     ]
+    ],
+    "do": {
+     "left": 0.6,
+     "right": -0.6
+    }
+   }
+  ],
+  "otherwise": {
+   "name": "Look around",
+   "do": {
+    "left": 0.5,
+    "right": -0.5
+   }
+  }
+ }
+}

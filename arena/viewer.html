@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robo Arena replay</title>
+<meta name="claude:search" content="3D replay of a robot sumo match. Two small robots push each other out of a black ring with a white edge. Play, pause, scrub, slow down, switch rounds and turn the camera, and see which rule each robot is following. Red poster look. Also: robot battle viewer, physics fight replay.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<style>
+:root{--red:#d03320;--ink:#1a1210;color-scheme:light}:root[data-theme=dark]{--red:#8f2012}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--red:#8f2012}}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--red);color:#fff;font:500 16px/1.4 "Zen Kaku Gothic New",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:14px max(16px,4vw) 4px}
+h1{font:400 clamp(20px,3.6vw,38px)/1.1 "Dela Gothic One","Arial Black",sans-serif;margin:0;overflow-wrap:anywhere}h1:last-child{text-align:right}
+h1 i{display:inline-block;width:.62em;height:.62em;border-radius:3px;margin-right:.3em}
+#won{font:400 clamp(26px,4.6vw,48px)/1 "Dela Gothic One","Arial Black",sans-serif;white-space:nowrap}
+#v{position:relative;touch-action:none;cursor:grab}#v canvas{display:block;position:absolute;inset:0;width:100%!important;height:100%!important}
+#say{position:absolute;left:0;right:0;top:8px;text-align:center;font-weight:700;font-size:19px;pointer-events:none;padding:0 16px}
+footer{padding:6px max(16px,4vw) 16px;display:grid;gap:10px;max-width:1240px;width:100%;margin:auto}
+.think{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px;min-height:1.4em}.think b{display:block;font-weight:700}.think>:last-child{text-align:right}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:2px solid #ffffff80;border-radius:8px;background:none;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;border-color:#fff;color:var(--ink);font-weight:700}#play{background:var(--ink);border-color:var(--ink);font-weight:700;min-width:84px}
+:focus-visible{outline:3px solid #ffc800;outline-offset:2px}input{flex:1 1 180px;height:44px;accent-color:#fff}#clock{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><h1 id="na"></h1><div id="won"></div><h1 id="nb"></h1></header>
+<main id="v"><p id="say" aria-live="polite" style="margin:0"></p></main>
+<footer><div class="think"><div id="ta"></div><div id="tb"></div></div>
+<div class="row"><button id="play">Play</button><input id="t" type="range" min="0" step="1" aria-label="Time in the round"><span id="clock"></span></div>
+<div class="row" id="rounds"></div></footer>
+<script type="application/json" id="replay">ARENA_REPLAY_HERE</script>
+<script>ARENA_THREE_HERE</script>
+<script>{
+const $=i=>document.getElementById(i),M=JSON.parse($('replay').textContent),U=.01;
+const why={pushed_out:'pushed out',drove_out:'drove off the ring by itself',stuck:'Nobody could move the other. Round drawn.',time:'Time ran out. Round drawn.',both_out:'Both fell at once. Round drawn.'};
+M.robots.forEach((r,i)=>{const h=$(i?'nb':'na'),s=document.createElement('i');s.style.background=r.color;h.append(s,r.name)});
+$('won').textContent=M.won.join(' – ');
+let ri=0,t=0,playing=false,speed=.25,last=0,dirty=true;
+let R3=null;
+try{
+  const g=new THREE.WebGLRenderer({antialias:true,alpha:true});g.setPixelRatio(Math.min(2,devicePixelRatio));g.shadowMap.enabled=true;g.shadowMap.type=THREE.PCFSoftShadowMap;$('v').append(g.domElement);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,.1,100);cam.up.set(0,0,1);
+  sc.add(new THREE.HemisphereLight(0xffffff,0xb08070,1.9));const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-4,-5,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6});sun.shadow.normalBias=.02;sc.add(sun);
+  const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.65,...o}),R=M.ring.diameter/2*U,H=M.ring.height*U,b=M.ring.border*U;
+  const add=(geo,m,z,p=sc)=>{const x=new THREE.Mesh(geo,m);x.position.z=z;x.castShadow=x.receiveShadow=true;p.add(x);return x};
+  add(new THREE.CylinderGeometry(R,R,H,96).rotateX(Math.PI/2),mat('#f4f1ee'),H/2);
+  const top=add(new THREE.CircleGeometry(R-b,96),mat('#231e1c'),H+.002);top.castShadow=false;
+  for(const y of[-.5,.5]){const l=add(new THREE.PlaneGeometry(.1,1.2),mat('#8a5a50'),H+.004);l.position.x=y;l.castShadow=false}
+  const floor=add(new THREE.CircleGeometry(14,64),new THREE.ShadowMaterial({opacity:.28}),0);floor.castShadow=false;
+  const look={battery:'#2c2826',electronics:'#2f7d4f',ballast:'#9aa3a9',motor:'#c9ced2',wheel:'#2b2725',wedge:'#dfe5e8',skirt:'#dfe5e8',skid:'#8b8480'};
+  const bots=M.robots.map(r=>{const body=new THREE.Group(),ws={};sc.add(body);
+    for(const s of r.shapes){const z=s.size.map(v=>v*U),geo=s.shape==='box'?new THREE.BoxGeometry(...z):s.shape==='ball'?new THREE.SphereGeometry(z[0],16,12):new THREE.CylinderGeometry(z[0],z[0],z[1],32);
+      const steel=s.kind==='wedge'||s.kind==='skirt',m=s.kind==='chassis'?mat(r.color):mat(look[s.kind]||'#888',steel?{metalness:.5,roughness:.35}:{});
+      const x=add(geo,m,0,body);x.position.set(...s.pos.map(v=>v*U));x.rotation.y=s.pitch*Math.PI/180;
+      if(s.shape==='wheel'){ws[s.on]=x;for(const k of[0,1]){const p=add(new THREE.BoxGeometry(z[0]*1.7,z[1]*1.04,z[0]*.22),mat('#8b8480'),0,x);p.rotation.y=k*Math.PI/2}}
+      if(s.kind==='chassis')for(const y of[-1,1]){const e=add(new THREE.SphereGeometry(.1,20,14),mat('#fff'),z[2]/2+.04,x);e.position.x=z[0]/2-.14;e.position.y=y*.14;const q=add(new THREE.SphereGeometry(.055,14,10),mat('#1a1210'),.03,e);q.position.x=.065}}
+    return{body,ws}});
+  let az=-1.15,el=.72,di=12.2,drag=null;const el0=g.domElement;
+  el0.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];el0.setPointerCapture(e.pointerId)});
+  el0.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;el=Math.max(.12,Math.min(1.5,el+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY];dirty=true});
+  for(const n of['pointerup','pointercancel'])el0.addEventListener(n,()=>drag=null);
+  el0.addEventListener('wheel',e=>{e.preventDefault();di=Math.max(5,Math.min(26,di*Math.exp(e.deltaY*.001)));dirty=true},{passive:false});
+  const qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+  R3={size(){const w=$('v').clientWidth,h=$('v').clientHeight;if(!w||!h)return;g.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true},
+    draw(f,n,k){bots.forEach((o,i)=>{const a=f[i+1],c=n[i+1],mix=j=>a[j]+(c[j]-a[j])*k;o.body.position.set(mix(0)*1000*U,mix(1)*1000*U,mix(2)*1000*U);
+        o.body.quaternion.copy(qa.set(a[4],a[5],a[6],a[3]).slerp(qb.set(c[4],c[5],c[6],c[3]),k));
+        ['left','right'].forEach((s,j)=>{let d=c[7+j]-a[7+j];d-=Math.round(d/6.2832)*6.2832;o.ws[s].rotation.y=a[7+j]+d*k})});
+      const fit=di*Math.max(1,1.25/cam.aspect);cam.position.set(Math.cos(az)*Math.cos(el)*fit,Math.sin(az)*Math.cos(el)*fit,Math.sin(el)*fit);cam.lookAt(0,0,-.15);g.render(sc,cam)}};
+  const ro=new ResizeObserver(()=>R3.size());ro.observe($('v'));R3.size();
+}catch(e){$('say').textContent='This browser can\'t show 3D. The result is below.'}
+const rd=()=>M.rounds[ri];
+function draw(){const r=rd(),F=r.frames;let i=F.findLastIndex(f=>f[0]<=t);i=Math.max(0,Math.min(F.length-2,i));const a=F[i],b=F[i+1],k=Math.max(0,Math.min(1,(t-a[0])/Math.max(1,b[0]-a[0])));
+  R3?.draw(a,b,k);$('t').value=t;$('clock').textContent=(t/1000).toFixed(2)+' s';
+  ['ta','tb'].forEach((id,j)=>{const x=M.robots[j].rules[a[j+1][9]];if($(id).dataset.x!==x){$(id).dataset.x=x;$(id).replaceChildren(Object.assign(document.createElement('b'),{textContent:M.robots[j].name+' is thinking'}),x)}});
+  const end=t>=r.ms,msg=!end?'':r.winner<0?why[r.reason]:`${M.robots[1-r.winner].name} ${r.reason==='pushed_out'?'was ':''}${why[r.reason]}. ${M.robots[r.winner].name} wins the round.`;if(R3&&$('say').textContent!==msg)$('say').textContent=msg}
+function setPlay(p){playing=p;$('play').textContent=p?'Pause':t>=rd().ms?'Again':'Play';last=0}
+function ui(){$('rounds').replaceChildren(...M.rounds.map((r,i)=>{const b=document.createElement('button');b.textContent=`Round ${i+1}`;b.id='round-'+i;b.setAttribute('aria-pressed',i===ri);b.onclick=()=>{pick(i);setPlay(true);$('round-'+i).focus()};return b}),...[[.1,'Very slow'],[.25,'Slow'],[1,'Real speed']].map(([s,n])=>{const b=document.createElement('button');b.textContent=n;b.id='s'+s;b.setAttribute('aria-pressed',speed===s);if(s===.1)b.style.marginLeft='auto';b.onclick=()=>{speed=s;ui();$('s'+s).focus()};return b}))}
+function pick(i){ri=i;t=0;$('t').max=rd().ms;ui();dirty=true}
+$('play').onclick=()=>{if(!playing&&t>=rd().ms)t=0;setPlay(!playing);dirty=true};
+$('t').oninput=e=>{t=+e.target.value;setPlay(false);dirty=true};
+function loop(now){if(playing){if(last)t=Math.min(rd().ms,t+(now-last)*speed);last=now;dirty=true;if(t>=rd().ms)setPlay(false)}if(dirty){dirty=false;draw()}requestAnimationFrame(loop)}
+pick(0);t=Math.min(rd().ms,rd().first_touch_ms??0);setPlay(false);requestAnimationFrame(loop);
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setTimeout(()=>{t=0;setPlay(true)},900);
+}</script></body></html>
