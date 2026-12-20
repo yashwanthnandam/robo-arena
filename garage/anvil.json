@@ -1,0 +1,219 @@
+{
+ "schema": 1,
+ "name": "Anvil",
+ "color": "#e0452c",
+ "chassis": {
+  "length": 96,
+  "width": 72,
+  "height": 40
+ },
+ "motors": "strong",
+ "wheels": {
+  "part": "silicone",
+  "axle_x": -12
+ },
+ "battery": {
+  "part": "small",
+  "x": 0,
+  "y": 0
+ },
+ "front": {
+  "part": "skirt",
+  "height": 20
+ },
+ "ballast": [
+  {
+   "part": "steel",
+   "x": -27,
+   "y": 0
+  },
+  {
+   "part": "steel",
+   "x": -27,
+   "y": 22
+  }
+ ],
+ "sensors": [
+  {
+   "name": "eye_l",
+   "part": "distance",
+   "x": 47.0,
+   "y": 22,
+   "yaw": 14
+  },
+  {
+   "name": "eye_r",
+   "part": "distance",
+   "x": 47.0,
+   "y": -22,
+   "yaw": -14
+  },
+  {
+   "name": "line_l",
+   "part": "edge",
+   "x": 47.0,
+   "y": 32.0
+  },
+  {
+   "name": "line_r",
+   "part": "edge",
+   "x": 47.0,
+   "y": -32.0
+  }
+ ],
+ "brain": {
+  "rules": [
+   {
+    "name": "Back off the line",
+    "if": [
+     [
+      "line_l.white",
+      "==",
+      1
+     ],
+     [
+      "eye_l.ago_ms",
+      ">",
+      150
+     ],
+     [
+      "eye_r.ago_ms",
+      ">",
+      150
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 160
+     },
+     {
+      "left": 1,
+      "right": -1,
+      "ms": 180
+     }
+    ]
+   },
+   {
+    "name": "Back off the line (right)",
+    "if": [
+     [
+      "line_r.white",
+      "==",
+      1
+     ],
+     [
+      "eye_l.ago_ms",
+      ">",
+      150
+     ],
+     [
+      "eye_r.ago_ms",
+      ">",
+      150
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 160
+     },
+     {
+      "left": -1,
+      "right": 1,
+      "ms": 180
+     }
+    ]
+   },
+   {
+    "name": "Full push",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ],
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 1
+    }
+   },
+   {
+    "name": "Aim left",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 0.2,
+     "right": 1
+    }
+   },
+   {
+    "name": "Aim right",
+    "if": [
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 0.2
+    }
+   },
+   {
+    "name": "It went left",
+    "if": [
+     [
+      "eye_l.ago_ms",
+      "<",
+      600
+     ],
+     [
+      "eye_r.ago_ms",
+      ">",
+      600
+     ]
+    ],
+    "do": {
+     "left": -0.6,
+     "right": 0.6
+    }
+   },
+   {
+    "name": "It went right",
+    "if": [
+     [
+      "eye_r.ago_ms",
+      "<",
+      600
+     ]
+    ],
+    "do": {
+     "left": 0.6,
+     "right": -0.6
+    }
+   }
+  ],
+  "otherwise": {
+   "name": "Spin and look",
+   "do": {
+    "left": 0.5,
+    "right": -0.5
+   }
+  }
+ }
+}

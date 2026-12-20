@@ -125,7 +125,8 @@ def test_replay_page_is_safe_and_complete():
     evil = changed("truck", name="</script><b>hi")
     m = match.play_match(evil, ROBOTS["wasp"], 1)
     html = view.page(m)
-    assert "</script><b>hi" not in html and "ARENA_REPLAY_HERE" not in html and "ARENA_THREE_HERE" not in html
+    assert "</script><b>hi" not in html
+    assert not any(f"ARENA_{slot}_HERE" in html for slot in ("THREE", "SCENE", "SOUND", "REPLAY"))
     assert [len(r["frames"][0]) for r in m["rounds"]] == [3] * len(RULES["starts"])
     json.dumps(m, allow_nan=False)
 
@@ -146,3 +147,20 @@ def test_random_robot_maker():
     assert all(check(designs.robot(r))["ok"] for _ in range(60))
     with pytest.raises(ValueError):   # six steel blocks on this one are always too heavy: say so, don't search forever
         designs.robot(r, "strong", "silicone", "big", "skirt", ballast=6, budget=False)
+
+
+def test_replay_has_what_the_viewer_needs():
+    m = match.play_match(ROBOTS["shovel"], ROBOTS["doorstop"], 1)
+    for r in m["rounds"]:
+        assert r["hits"] and r["hits"][0][0] >= r["first_touch_ms"]
+        assert all(len(h) == 5 and h[4] > 0.2 for h in r["hits"])
+    spin = [abs(f[1][7]) for r in m["rounds"] for f in r["frames"]]
+    assert max(spin) > 7   # the true angle, not cut off at one turn
+    assert [len(x["eyes"]) for x in m["robots"]] == [2, 2] and m["robots"][0]["wheels"] == "rubber"
+
+
+def test_sumo_results_have_not_moved():
+    """Combat shares code with sumo. These fingerprints only change when sumo itself is changed on purpose."""
+    m = match.play_match(ROBOTS["shovel"], ROBOTS["doorstop"], 7)
+    if m["platform"] == "Darwin-arm64":   # other computers may differ in the last digits
+        assert match.digest(m["rounds"]) == "a9ce997574ddc3ae"

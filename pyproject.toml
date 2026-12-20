@@ -3,13 +3,19 @@ name = "robo-arena"
 version = "0.1.0"
 description = "Robot sumo: robots are plain files, matches are repeatable physics"
 requires-python = ">=3.13"
-dependencies = ["mujoco==4.2.0", "numpy==2.5.5"]
+dependencies = [
+    "mcp==2.4.0",
+    "mujoco==4.2.0",
+    "numpy==2.5.5",
+]
 
 [dependency-groups]
 dev = ["pytest"]
+train = ["gymnasium==1.4.0", "stable-baselines3==2.9.2", "torch==2.16.0"]   # only to train brains: uv sync --group train
 
 [project.scripts]
 arena = "arena.cli:main"
+arena-mcp = "arena.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]

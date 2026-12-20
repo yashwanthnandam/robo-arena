@@ -1,0 +1,36 @@
+{
+  "model_brain": {"every_ms": [20, 200], "looks": [1, 4], "max_layers": 2, "max_width": 128},
+  "version": 1,
+  "note": "Test version of combat. Numbers are tuned for good fights, not measured from real robots.",
+  "budget": 150,
+  "max_mass": 750,
+  "max_length": 170,
+  "max_width": 120,
+  "chassis": {"length": [50, 110], "width": [40, 96], "height": [20, 60]},
+  "front": {"height": [10, 40], "angle": [15, 60]},
+  "max_ballast": 6,
+  "max_sensors": 8,
+  "max_brain_rules": 24,
+  "max_steps_per_rule": 8,
+  "max_conditions": 6,
+  "ring_diameter": 1000,
+  "ring_border": 25,
+  "ring_height": 25,
+  "rim_height": 40,
+  "wall_radius": 830,
+  "round_seconds": 30,
+  "count_out_seconds": 5,
+  "after_ms": 700,
+  "starts": ["front", "side", "back"],
+  "weapons": {
+    "flipper": {"cost": 40, "mass": 34, "reach": 46, "torque": 0.6, "fire_ms": 90, "return": 0.1, "hold": 0.01, "recharge_ms": 1600, "health": 60, "bite": 0.3, "about": "Plate at the front that throws the other robot. Takes the place of the front part."},
+    "spinner": {"cost": 45, "mass": 60, "radius": 26, "torque": 0.02, "rpm": 3800, "health": 70, "bite": 1.6, "about": "Heavy bar that spins upward at the front. Needs about a second to reach full speed. Takes the place of the front part."},
+    "hammer":  {"cost": 40, "mass": 57, "reach": 78, "torque": 0.13, "fire_ms": 170, "return": 0.5, "hold": 0.25, "recharge_ms": 700, "health": 60, "bite": 2.8, "about": "Arm on the roof that swings over and hits from above. Can be used with a wedge or a skirt."}
+  },
+  "armor": {
+    "light":  {"cost": 5,  "mass": 15,  "health": 70,  "about": "Thin. Leaves points and weight for other things."},
+    "medium": {"cost": 15, "mass": 50,  "health": 100, "about": "Normal."},
+    "heavy":  {"cost": 30, "mass": 100, "health": 140, "about": "Thick and heavy."}
+  },
+  "damage": {"per_joule": 45, "late_after_ms": 10000, "late_times": 5, "wheel_health": 35, "ram": 0.7, "steel_front_takes": 0.5, "weapon_takes": 0.2, "wheel_to_body": 0.2, "landing": 0.4, "lid_off_below": 0.5}
+}

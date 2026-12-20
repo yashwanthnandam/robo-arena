@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "robo-arena": {"command": "uv", "args": ["run", "arena-mcp"]}
+  }
+}

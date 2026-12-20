@@ -46,23 +46,33 @@ def shapes(r):
     return out
 
 
+def num(*v):
+    return " ".join(f"{x:.9g}" for x in v)
+
+
+def geom(s, group, at=(0, 0, 0)):
+    """MuJoCo text for one shape: its attributes, and its place in a body whose origin is at `at` (mm)."""
+    size = {"box": lambda z: [v / 2 * MM for v in z], "ball": lambda z: [z[0] * MM], "wheel": lambda z: [z[0] * MM, z[1] / 2 * MM]}[s["shape"]](s["size"])
+    typ = {"box": "box", "ball": "sphere", "wheel": "cylinder"}[s["shape"]]
+    attributes = (f'type="{typ}" size="{num(*size)}" mass="{num(s["mass"] * G)}" friction="{num(s["grip"], 0.0005, 0.00001)}" group="{group}"'
+                  + ("" if s["solid"] else ' contype="0" conaffinity="0"') + (f' margin="{EDGE_MARGIN}"' if s["kind"] in ("wedge", "skirt") else ""))
+    h = math.radians(s["pitch"]) / 2
+    return attributes, f'pos="{num(*[(v - a) * MM for v, a in zip(s["pos"], at)])}" quat="{num(math.cos(h), 0, math.sin(h), 0)}"'
+
+
 def xml(robots, poses):
     """poses: [(x, y, yaw)] in metres and radians, one per robot."""
-    n = lambda *v: " ".join(f"{x:.9g}" for x in v)
+    n = num
     bodies, motors = [], []
     for i, (r, (x, y, yaw)) in enumerate(zip(robots, poses)):
         geoms, wheels = [], []
         for s in shapes(r):
-            size = {"box": lambda z: [v / 2 * MM for v in z], "ball": lambda z: [z[0] * MM], "wheel": lambda z: [z[0] * MM, z[1] / 2 * MM]}[s["shape"]](s["size"])
-            typ = {"box": "box", "ball": "sphere", "wheel": "cylinder"}[s["shape"]]
-            pos = [v * MM for v in s["pos"]]
-            common = f'type="{typ}" size="{n(*size)}" mass="{n(s["mass"] * G)}" friction="{n(s["grip"], 0.0005, 0.00001)}" group="{i + 1}"' + ("" if s["solid"] else ' contype="0" conaffinity="0"') + (f' margin="{EDGE_MARGIN}"' if s["kind"] in ("wedge", "skirt") else "")
+            common, place = geom(s, i + 1)
             if s["shape"] == "wheel":
-                wheels.append(f'<body name="r{i}_{s["on"]}" pos="{n(*pos)}"><joint name="r{i}_{s["on"]}" type="hinge" axis="0 1 0" armature="0.000004"/>'
+                wheels.append(f'<body name="r{i}_{s["on"]}" pos="{n(*[v * MM for v in s["pos"]])}"><joint name="r{i}_{s["on"]}" type="hinge" axis="0 1 0" armature="0.000004"/>'
                               f'<geom name="r{i}_{s["on"]}" {common} quat="{n(math.sqrt(.5), math.sqrt(.5), 0, 0)}"/></body>')
             else:
-                h = math.radians(s["pitch"]) / 2
-                geoms.append(f'<geom {common} pos="{n(*pos)}" quat="{n(math.cos(h), 0, math.sin(h), 0)}"/>')
+                geoms.append(f'<geom {common} {place}/>')
         bodies.append(f'<body name="r{i}" pos="{n(x, y, RING_H)}" quat="{n(math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))}"><freejoint name="r{i}"/>{"".join(geoms)}{"".join(wheels)}</body>')
         m = PARTS["motors"][r["motors"]]
         w0 = m["rpm"] * 2 * math.pi / 60

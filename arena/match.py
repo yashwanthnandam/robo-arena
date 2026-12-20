@@ -13,6 +13,7 @@ from .model import CLEAR, MM, RING_H, RING_R, STEP, shapes, xml
 from .spec import check
 
 TICK_MS, CHECK_MS, FRAME_MS = 20, 5, 40
+APART_MS = 60   # robots that were apart this long make a new hit when they touch
 NEVER, FAR = 99999, 9999
 
 
@@ -40,7 +41,8 @@ def start_poses(kind, rng):
 class Senses:
     """Gives a brain only what its own sensors can see."""
 
-    def __init__(self, i, robot, m, d, rng):
+    def __init__(self, i, robot, m, d, rng, ring=(RING_R, RING_H)):
+        self.ring = ring
         self.i, self.m, self.d, self.rng, self.body = i, m, d, rng, m.body(f"r{i}").id
         self.sensors = robot.get("sensors", [])
         self.last = {s["name"]: None for s in self.sensors}
@@ -64,7 +66,7 @@ class Senses:
                 seen[f"{n}.sees"] = int(hit)
             else:
                 q = p + R @ np.array([s["x"] * MM, s["y"] * MM, 0.0])
-                hit = bool(math.hypot(q[0], q[1]) > RING_R - RULES["ring_border"] * MM and q[2] - RING_H < 0.015)
+                hit = bool(math.hypot(q[0], q[1]) > self.ring[0] - RULES["ring_border"] * MM and q[2] - self.ring[1] < 0.015)
                 seen[f"{n}.white"] = int(hit)
             if hit:
                 self.last[n] = t
@@ -84,7 +86,8 @@ def play_round(robots, start, seed):
     senses = [Senses(i, robots[i], m, d, np.random.default_rng([seed, i])) for i in (0, 1)]
     brains = [Brain(r["brain"], TICK_MS) for r in robots]
     qa = [[m.joint(f"r{i}").qposadr[0]] + [m.joint(f"r{i}_{s}").qposadr[0] for s in ("left", "right")] for i in (0, 1)]
-    frames, air, checks, touch, used = [], [0, 0], 0, None, [{}, {}]
+    va = [m.joint(f"r{i}").dofadr[0] for i in (0, 1)]
+    frames, air, checks, touch, used, hits, last_contact = [], [0, 0], 0, None, [{}, {}], [], -NEVER
     still_since, still_at, winner, reason, t = 0, None, None, "time", 0
     sub = round(CHECK_MS / 1000 / STEP)
 
@@ -97,16 +100,20 @@ def play_round(robots, start, seed):
             used[i][rule] = used[i].get(rule, 0) + TICK_MS
             ruling.append(rule)
         if t % FRAME_MS == 0:
-            frames.append([t] + [[round(float(v), 5) for v in d.qpos[a:a + 7]] + [round(float(d.qpos[l]) % math.tau, 2), round(float(d.qpos[r]) % math.tau, 2), ruling[i]] for i, (a, l, r) in enumerate(qa)])
+            frames.append([t] + [[round(float(v), 5) for v in d.qpos[a:a + 7]] + [round(float(d.qpos[l]), 2), round(float(d.qpos[r]), 2), ruling[i]] for i, (a, l, r) in enumerate(qa)])
         for _ in range(TICK_MS // CHECK_MS):
+            speed = float(np.linalg.norm(d.qvel[va[0]:va[0] + 3] - d.qvel[va[1]:va[1] + 3]))   # how fast they close in, before this step
             mujoco.mj_step(m, d, sub)
             t += CHECK_MS
             checks += 1
             out = [False, False]
-            for g1, g2 in d.contact.geom:
+            for k, (g1, g2) in enumerate(d.contact.geom):
                 a, b = owner[g1], owner[g2]
                 if a >= 0 and b >= 0:
                     touch = t if touch is None else touch
+                    if t - last_contact > APART_MS and speed > 0.2:   # a new bump, for sparks and sound in the viewer
+                        hits.append([t] + [round(float(v), 4) for v in d.contact.pos[k]] + [round(speed, 2)])
+                    last_contact = t
                 for g, o in ((g1, g2), (g2, g1)):
                     if owner[g] >= 0 and o == floor:
                         out[owner[g]] = True
@@ -122,13 +129,14 @@ def play_round(robots, start, seed):
             still_at, still_since = at, t
         elif t - still_since >= RULES["stuck_seconds"] * 1000 and winner is None:
             winner, reason = -1, "stuck"
-    frames.append([t] + [[round(float(v), 5) for v in d.qpos[a:a + 7]] + [round(float(d.qpos[l]) % math.tau, 2), round(float(d.qpos[r]) % math.tau, 2), ruling[i]] for i, (a, l, r) in enumerate(qa)])
+    frames.append([t] + [[round(float(v), 5) for v in d.qpos[a:a + 7]] + [round(float(d.qpos[l]), 2), round(float(d.qpos[r]), 2), ruling[i]] for i, (a, l, r) in enumerate(qa)])
     names = [[x["name"] for x in r["brain"]["rules"]] + [r["brain"]["otherwise"]["name"]] for r in robots]
     return {
         "start": start, "seed": seed, "winner": -1 if winner is None else winner, "reason": reason, "ms": t, "first_touch_ms": touch,
         "lifted": [round(a / checks, 3) for a in air],
         "rule_ms": [{names[i][k]: v for k, v in sorted(u.items())} for i, u in enumerate(used)],
-        "frames": frames,
+        "hits": hits,   # [ms, x, y, z, closing speed in m/s]
+        "frames": frames,   # [ms, robot, robot], robot = x, y, z, quaternion w x y z, left and right wheel angle, brain rule
     }
 
 
@@ -141,14 +149,21 @@ def play_match(a, b, seed=0):
         c = check(r)
         if not c["ok"]:
             raise BadRobot(who, c["errors"])
+    classes = [r.get("class", "sumo") for r in robots]
+    if classes[0] != classes[1]:
+        raise ValueError(f"a {classes[0]} robot can't fight a {classes[1]} robot")
+    if classes[0] == "combat":
+        from .combat import play   # imported here because combat builds on this file
+        return play(robots, seed)
     rounds = [play_round(robots, s, seed * 10 + k) for k, s in enumerate(RULES["starts"])]
     won = [sum(r["winner"] == i for r in rounds) for i in (0, 1)]
     drawable = lambda r: [{k: s[k] for k in ("kind", "shape", "size", "pos", "pitch", "on")} for s in shapes(r)]
     return {
-        "replay": 1, "engine": ENGINE, "mujoco": mujoco.__version__, "platform": f"{platform.system()}-{platform.machine()}",
+        "replay": 2, "engine": ENGINE, "mujoco": mujoco.__version__, "platform": f"{platform.system()}-{platform.machine()}",
         "parts_hash": digest(PARTS), "rules_hash": digest(RULES), "seed": seed,
         "ring": {k: RULES[f"ring_{k}"] for k in ("diameter", "border", "height")},
         "robots": [{"name": r["name"], "color": r.get("color", c), "hash": digest(r), "shapes": drawable(r),
+                    "wheels": r["wheels"]["part"], "eyes": [[s["x"], s["y"], s.get("yaw", 0)] for s in r.get("sensors", []) if s["part"] == "distance"],
                     "rules": [x["name"] for x in r["brain"]["rules"]] + [r["brain"]["otherwise"]["name"]]} for r, c in zip(robots, ("#2f6bff", "#ffc800"))],
         "won": won, "winner": -1 if won[0] == won[1] else int(won[1] > won[0]), "rounds": rounds,
     }

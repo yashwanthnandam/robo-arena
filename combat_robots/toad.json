@@ -1,0 +1,290 @@
+{
+ "schema": 1,
+ "class": "combat",
+ "name": "Toad",
+ "color": "#4caf50",
+ "chassis": {
+  "length": 92,
+  "width": 84,
+  "height": 34
+ },
+ "motors": "standard",
+ "wheels": {
+  "part": "silicone",
+  "axle_x": -14
+ },
+ "battery": {
+  "part": "big",
+  "x": -20,
+  "y": 0
+ },
+ "armor": "medium",
+ "weapon": {
+  "part": "flipper"
+ },
+ "front": null,
+ "ballast": [
+  {
+   "part": "steel",
+   "x": 10,
+   "y": 22
+  },
+  {
+   "part": "steel",
+   "x": 10,
+   "y": -22
+  }
+ ],
+ "sensors": [
+  {
+   "name": "eye_l",
+   "part": "distance",
+   "x": 44.0,
+   "y": 20,
+   "yaw": 12
+  },
+  {
+   "name": "eye_r",
+   "part": "distance",
+   "x": 44.0,
+   "y": -20,
+   "yaw": -12
+  }
+ ],
+ "brain": {
+  "rules": [
+   {
+    "name": "Still stuck, wriggle",
+    "if": [
+     [
+      "me.still_ms",
+      ">",
+      1300
+     ],
+     [
+      "me.flipped",
+      "==",
+      0
+     ]
+    ],
+    "do": [
+     {
+      "left": 1,
+      "right": 0.3,
+      "ms": 350
+     },
+     {
+      "left": 0.3,
+      "right": 1,
+      "ms": 350
+     },
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 300
+     }
+    ]
+   },
+   {
+    "name": "Break away",
+    "if": [
+     [
+      "me.quiet_ms",
+      ">",
+      3000
+     ],
+     [
+      "me.flipped",
+      "==",
+      0
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 420
+     },
+     {
+      "left": -0.7,
+      "right": 0.7,
+      "ms": 120
+     },
+     {
+      "left": 1,
+      "right": 1,
+      "ms": 500
+     }
+    ]
+   },
+   {
+    "name": "Stuck, back up",
+    "if": [
+     [
+      "me.still_ms",
+      ">",
+      500
+     ],
+     [
+      "me.flipped",
+      "==",
+      0
+     ]
+    ],
+    "do": [
+     {
+      "left": -1,
+      "right": -0.8,
+      "ms": 450
+     },
+     {
+      "left": 0.2,
+      "right": 1,
+      "ms": 80
+     }
+    ]
+   },
+   {
+    "name": "Get up",
+    "if": [
+     [
+      "me.flipped",
+      "==",
+      1
+     ],
+     [
+      "weapon.ready",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 0,
+     "right": 0,
+     "ms": 200,
+     "weapon": 1
+    }
+   },
+   {
+    "name": "Flip!",
+    "if": [
+     [
+      "eye_l.mm",
+      "<",
+      45
+     ],
+     [
+      "eye_r.mm",
+      "<",
+      45
+     ],
+     [
+      "weapon.ready",
+      "==",
+      1
+     ]
+    ],
+    "do": [
+     {
+      "left": 1,
+      "right": 1,
+      "ms": 160,
+      "weapon": 1
+     },
+     {
+      "left": -1,
+      "right": -1,
+      "ms": 420
+     }
+    ]
+   },
+   {
+    "name": "Charge",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ],
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 1
+    }
+   },
+   {
+    "name": "Aim left",
+    "if": [
+     [
+      "eye_l.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 0.1,
+     "right": 1
+    }
+   },
+   {
+    "name": "Aim right",
+    "if": [
+     [
+      "eye_r.sees",
+      "==",
+      1
+     ]
+    ],
+    "do": {
+     "left": 1,
+     "right": 0.1
+    }
+   },
+   {
+    "name": "It went left",
+    "if": [
+     [
+      "eye_l.ago_ms",
+      "<",
+      700
+     ],
+     [
+      "eye_r.ago_ms",
+      ">",
+      700
+     ]
+    ],
+    "do": {
+     "left": -0.6,
+     "right": 0.6
+    }
+   },
+   {
+    "name": "It went right",
+    "if": [
+     [
+      "eye_r.ago_ms",
+      "<",
+      700
+     ]
+    ],
+    "do": {
+     "left": 0.6,
+     "right": -0.6
+    }
+   }
+  ],
+  "otherwise": {
+   "name": "Look around",
+   "do": {
+    "left": 0.5,
+    "right": -0.5
+   }
+  }
+ }
+}
