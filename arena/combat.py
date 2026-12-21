@@ -10,6 +10,7 @@ import numpy as np
 
 from . import COMBAT, ENGINE, PARTS
 from .brain import make_brain, rule_names
+from .electrics import SPEC as ELECTRONICS, Electrics
 from .model import CLEAR, G, MM, geom, num, shapes as body_shapes
 from .spec import HAMMER_IN
 
@@ -62,7 +63,8 @@ def shapes(r):
     return out
 
 
-def xml(robots, poses, step=STEP):
+def xml(robots, poses, step=STEP, wide=1.0):
+    """wide: how far past the rated volts a motor may be driven (rules version 2, where a full battery gives more)."""
     bodies, motors, walls = [], [], []
     for i, (r, (x, y, yaw)) in enumerate(zip(robots, poses)):
         sh, w, parts = shapes(r), weapon(r), []
@@ -86,12 +88,13 @@ def xml(robots, poses, step=STEP):
         fixed = "".join(text(s, (0, 0, 0), i + 1) for s in sh if s["on"] == "body")
         bodies.append(f'<body name="r{i}" pos="{num(x, y, RING_H)}" quat="{num(math.cos(yaw / 2), 0, 0, math.sin(yaw / 2))}"><freejoint name="r{i}"/>{fixed}{"".join(parts)}</body>')
         m = PARTS["motors"][r["motors"]]
-        dc = lambda joint, torque, rpm: f'<general name="{joint}" joint="{joint}" ctrlrange="-1 1" forcerange="{num(-torque, torque)}" gainprm="{num(torque)}" biastype="affine" biasprm="{num(0, 0, -torque / (rpm * math.tau / 60))}"/>'
+        dc = lambda joint, torque, rpm: (f'<general name="{joint}" joint="{joint}" ctrlrange="{num(-wide, wide)}" forcerange="{num(-torque * wide, torque * wide)}" gainprm="{num(torque)}" '
+                                         f'biastype="affine" biasprm="{num(0, 0, -torque / (rpm * math.tau / 60))}"/>')
         motors += [dc(f"r{i}_{side}", m["stall_torque"], m["rpm"]) for side in ("left", "right")]
         if w and w["kind"] == "spinner":
             motors.append(dc(f"r{i}_weapon", w["torque"], w["rpm"]))
         elif w:
-            motors.append(f'<general name="r{i}_weapon" joint="r{i}_weapon" ctrlrange="-1 1" gainprm="{num(w["torque"])}"/>')
+            motors.append(f'<general name="r{i}_weapon" joint="r{i}_weapon" ctrlrange="{num(-wide, wide)}" gainprm="{num(w["torque"])}"/>')
     n, rim = 40, COMBAT["rim_height"] * MM
     for k in range(n):   # the low rim: nobody can be pushed over it, only thrown
         a, at = k / n * math.tau, RING_R - 0.006
@@ -121,8 +124,9 @@ def start_poses(kind, rng):
 class Fighter:
     """One robot during a round: its brain, its health and its weapon."""
 
-    def __init__(self, i, robot, m, brain=None):
+    def __init__(self, i, robot, m, brain=None, elec=None):
         self.i, self.robot, self.m, self.brain, self.seen = i, robot, m, brain or make_brain(robot, TICK_MS), None
+        self.elec = elec   # rules version 2: battery, motors, chip and sensors behave like real parts
         self.full = COMBAT["armor"][robot["armor"]]["health"]
         self.weapon = weapon(robot)
         self.hp = {"body": self.full, "left": DMG["wheel_health"], "right": DMG["wheel_health"], **({"weapon": self.weapon["health"]} if self.weapon else {})}
@@ -155,15 +159,24 @@ class Fighter:
         left, right, self.rule = self.brain.act(seen)
         self.used[self.rule] = self.used.get(self.rule, 0) + TICK_MS
         k = -self.power if seen["me.flipped"] else self.power   # upside down, the wheels must turn the other way
+        if self.elec:
+            k = -1 if seen["me.flipped"] else 1   # the battery decides the power now
+        want = {}
         for side, v in (("left", left), ("right", right)):
-            d.ctrl[self.motor[side]] = 0 if side in self.gone else v * k
+            want[side] = 0 if side in self.gone else v * k
         if self.weapon and "weapon" not in self.gone:
             if self.weapon["kind"] == "spinner":
-                d.ctrl[self.motor["weapon"]] = float(self.brain.weapon)
+                want["weapon"] = float(self.brain.weapon)
             else:
                 if self.brain.weapon and seen["weapon.ready"]:
                     self.fired = t
-                d.ctrl[self.motor["weapon"]] = 1 if t - self.fired < self.weapon["fire_ms"] else -self.weapon["hold" if self.home(d) else "return"]   # hold gently: pushing hard would lift its own wheels
+                want["weapon"] = 1 if t - self.fired < self.weapon["fire_ms"] else -self.weapon["hold" if self.home(d) else "return"]   # hold gently: pushing hard would lift its own wheels
+        if self.elec:
+            duty = self.elec.command(t, want)
+            want = self.elec.drive(t, duty, {p: float(d.qvel[self.joint[p].dofadr[0]]) for p in duty if p in self.joint})
+            want = {p: 0.0 if p in self.gone else v for p, v in want.items()}
+        for part, v in want.items():
+            d.ctrl[self.motor[part]] = v
 
     def stop(self, d):
         for part, motor in self.motor.items():
@@ -173,8 +186,8 @@ class Fighter:
         return round(float(d.qpos[self.joint[part].qposadr[0]]), 2) if part in self.joint else 0
 
 
-def play_round(robots, start, seed):
-    steps = round_steps(robots, start, seed)
+def play_round(robots, start, seed, rules=1):
+    steps = round_steps(robots, start, seed, rules=rules)
     while True:
         try:
             next(steps)
@@ -190,21 +203,25 @@ def verdict(f, winner, reason):
     return winner, reason
 
 
-def round_steps(robots, start, seed, brains=(None, None), step=STEP):
+def round_steps(robots, start, seed, brains=(None, None), step=STEP, rules=1):
     """One round, pausing every TICK_MS after the robots have looked and before they act, so a training tool can step in.
 
     Yields (ms, [Fighter, Fighter], winner or None, reason) and returns the finished round.
     brains: an object to use in place of a robot's own brain. step: bigger physics steps are faster and less exact, for practice only.
+    rules: 1, or 2 for electronics that behave like real parts (electrics.py).
     """
+    if rules not in (1, 2):
+        raise ValueError("rules must be 1 or 2")
     from .match import Senses   # match imports this file, so this waits until it is needed
     rng = np.random.default_rng(seed)
-    m = mujoco.MjModel.from_xml_string(xml(robots, start_poses(start, rng), step))
+    v2 = rules == 2
+    m = mujoco.MjModel.from_xml_string(xml(robots, start_poses(start, rng), step, 1.6 if v2 else 1.0))
     d = mujoco.MjData(m)
     mujoco.mj_forward(m, d)
-    f = [Fighter(i, r, m, b) for i, (r, b) in enumerate(zip(robots, brains))]
+    f = [Fighter(i, r, m, b, Electrics(r, weapon(r), seed, i, TICK_MS) if v2 else None) for i, (r, b) in enumerate(zip(robots, brains))]
     for x in f:
         x.d = d   # for a training coach, never for a brain
-    senses = [Senses(i, robots[i], m, d, np.random.default_rng([seed, i]), (RING_R, RING_H)) for i in (0, 1)]
+    senses = [Senses(i, robots[i], m, d, np.random.default_rng([seed, i]), (RING_R, RING_H), ELECTRONICS["sensors"]["distance"]["spread"] if v2 else None) for i in (0, 1)]
     floor, ring = m.geom("floor").id, m.geom("ring").id
     group = np.array(m.geom_group)
     owner = np.where((group == 1) | (group == 2), group - 1, -1)
@@ -279,7 +296,7 @@ def round_steps(robots, start, seed, brains=(None, None), step=STEP):
             for x, s in zip(f, senses):
                 x.seen = None
                 if stop_at is None or winner == x.i:
-                    x.look(d, t, s.read(t))
+                    x.look(d, t, x.elec.sense(t, s.read(t)) if x.elec else s.read(t))
             yield t, f, winner, reason
             for x in f:
                 x.stop(d) if x.seen is None else x.act(d, t)
@@ -353,7 +370,8 @@ def round_steps(robots, start, seed, brains=(None, None), step=STEP):
         h[4] = round(min(1.6, 1.3 * math.sqrt(h[4])), 2)   # same scale as sumo, where it is the closing speed
     title = lambda x, k: rule_names(x.robot)[k]
     return {"start": start, "seed": seed, "rule_ms": [{title(x, k): v for k, v in sorted(x.used.items())} for x in f], "winner": winner, "reason": reason, "ms": t, "decided_ms": stop_at or t, "first_touch_ms": touch,
-            "health": health, "hurt_by": [{k: round(v, 1) for k, v in h.items()} for h in hurt_by], "breaks": breaks, "top": [round(v, 2) for v in top], "hits": [h for h in hits if h[4] > 0.12], "frames": frames}
+            "health": health, "hurt_by": [{k: round(v, 1) for k, v in h.items()} for h in hurt_by], "breaks": breaks, "top": [round(v, 2) for v in top], "hits": [h for h in hits if h[4] > 0.12], "frames": frames,
+            **({"rules": 2, "electrics": [x.elec.log for x in f]} if v2 else {})}
 
 
 def play(robots, seed):

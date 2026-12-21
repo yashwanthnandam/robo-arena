@@ -28,6 +28,7 @@ class Hand:
 
 
 COACH = 39
+ELECTRIC_COACH = 5   # with rules version 2: my battery volts, charge, both motor temperatures, and whether the chip is restarting
 
 
 def truth(me, foe, t):
@@ -51,13 +52,14 @@ def truth(me, foe, t):
 class CombatEnv(gymnasium.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, robot, opponents, every_ms=60, looks=3, variants=0.5, quick=False, coach=False):
+    def __init__(self, robot, opponents, every_ms=60, looks=3, variants=0.5, quick=False, coach=False, rules=1):
         """robot: the body to train. opponents: robot files to fight. variants: share of rounds against changed copies of them.
         quick: physics steps of 1 ms, over 3 times faster. Fights come out similar but not the same, so always check the result in real matches.
-        coach: adds the true state of the fight behind the normal inputs. Only the part of a trainer that is thrown away afterwards may use it."""
+        coach: adds the true state of the fight behind the normal inputs. Only the part of a trainer that is thrown away afterwards may use it.
+        rules: 1, or 2 for electronics that behave like real parts. Train for the rules version you will be scored in."""
         self.robot, self.opponents, self.every, self.looks, self.variants = robot, opponents, every_ms, looks, variants
-        self.coach = coach
-        self.observation_space = gymnasium.spaces.Box(-1, 1, (input_size(robot, looks) + COACH * coach,), np.float32)
+        self.coach, self.rules = coach, rules
+        self.observation_space = gymnasium.spaces.Box(-1, 1, (input_size(robot, looks) + (COACH + ELECTRIC_COACH * (rules == 2)) * coach,), np.float32)
         self.action_space = gymnasium.spaces.Box(-1, 1, (OUTPUTS,), np.float32)
         self.step_s = 0.001 if quick else STEP
         self.follow = False   # True: ignore the action and let the robot's own rules drive, for copying them
@@ -71,7 +73,7 @@ class CombatEnv(gymnasium.Env):
         self.me, self.hand, self.foe = int(rng.integers(2)), Hand(), foe["name"]
         pair, brains = [self.robot, foe][::1 - 2 * self.me], [self.hand, None][::1 - 2 * self.me]
         self.inputs, self.teacher = Inputs(self.robot, self.looks), make_brain(self.robot, TICK_MS)
-        self.round = round_steps(pair, COMBAT["starts"][rng.integers(3)], int(rng.integers(PRACTICE_SEEDS)), brains, self.step_s)
+        self.round = round_steps(pair, COMBAT["starts"][rng.integers(3)], int(rng.integers(PRACTICE_SEEDS)), brains, self.step_s, self.rules)
         self.now = next(self.round)
         self.health = self.healths()
         return self.view(), {}
@@ -79,7 +81,13 @@ class CombatEnv(gymnasium.Env):
     def view(self):
         f = self.now[1]
         seen = self.inputs.look(f[self.me].seen)
-        return np.concatenate([seen, truth(f[self.me], f[1 - self.me], self.now[0])]) if self.coach else seen
+        if not self.coach:
+            return seen
+        extra = []
+        if self.rules == 2:
+            e, room = f[self.me].elec.state(), 25
+            extra = [e["volts"] / 8.4, e["charge"], (e["temps"]["left"] - room) / 60, (e["temps"]["right"] - room) / 60, float(self.now[0] < e["restarting"])]
+        return np.concatenate([seen, truth(f[self.me], f[1 - self.me], self.now[0]), np.array(extra, np.float32)])
 
     def healths(self):
         f = self.now[1]

@@ -149,6 +149,38 @@ uv run --group train python tools/train.py combat_robots/buzz.json --name "Buzz 
 
 They are kept out of `combat_robots/` because everything there is a house robot and an opponent in training and balance runs.
 
+## Real electronics (rules version 2, in progress)
+
+Version 2 makes a robot's electronics behave like cheap real parts. Everything is in `arena/electronics.json`, with the real
+part each number comes from:
+
+- **Battery:** a 2-cell LiPo with a real voltage curve and internal resistance. It sags under load and drains over a round.
+  Both robots start a round with the same charge (85 to 100%).
+- **Motors:** N20 gear motors with resistance, back-EMF and copper that heats up. A DRV8833 driver caps the current at 1.2 A a motor.
+- **Chip:** an ESP32. Commands reach the motors one tick late, and if the battery sags below 5.6 V the chip restarts for 300 ms.
+- **Sensors:** VL53L0X distance sensors (wider beam, 3% noise, 2% missed readings, 30 ms late) and TCRT5000 edge sensors
+  (3% missed, 10 ms late).
+
+Use it with `play_round(robots, start, seed, rules=2)` or `judge(..., rules=2)`. Each round then also reports the lowest
+volts, the hottest motor and how long the current limit was on. Version 1 is unchanged: its fights are byte for byte the same.
+
+## Build a robot for real
+
+    uv run arena-export robots/my_robot.json build/my_robot
+
+This writes a parts list with rough prices, the wiring, a 3D-printable body (`body.scad`, OpenSCAD) and an Arduino program
+for an ESP32 with the robot's brain built in (`firmware/`). Rule brains and trained brains both work. The chip's brain is
+plain C++ (`arena/firmware/brain.h`), and the tests check that it gives the same answers as the arena's brain on readings
+from real simulated fights. Real robots push only: a weapon stays in the simulation. The part numbers are typical
+datasheet values, not yet measured on real parts.
+
+## Other contests
+
+`contests/` holds every kind of problem behind one interface (`rules`, `check`, `quick`, `official`): the robot league,
+version 1 and 2, and a first chip contest. In the chip contest you design a circuit from logic gates (a 4-bit adder,
+a 3-bit multiplier, an 8-bit comparator or a counter of ones). Every input combination is tried, and right designs are
+ranked by transistors times delay. `contests.logic.verilog()` turns a design into Verilog for real chip tools.
+
 ## Good to know
 
 - **Repeatable:** the same files and seed give the same match on the same MuJoCo version and computer type. The replay records both. Another computer type may differ slightly, so one server should decide official results.

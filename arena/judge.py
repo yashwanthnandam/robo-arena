@@ -26,10 +26,11 @@ def hidden_opponents(known, secret, n):
 
 
 def fight(job):
-    robot, foe, secret, k = job
+    """job: (robot, foe, secret, k), and the rules version (1 or 2) as a fifth item if not 1."""
+    robot, foe, secret, k, rules = (*job, 1) if len(job) == 4 else job
     flip = k // 3 % 2   # half of the rounds from each side
     try:
-        r = play_round([foe, robot] if flip else [robot, foe], COMBAT["starts"][k % 3], 2**30 + number(secret, "round", k) % 2**30)
+        r = play_round([foe, robot] if flip else [robot, foe], COMBAT["starts"][k % 3], 2**30 + number(secret, "round", k) % 2**30, rules)
     except Exception:   # an entry that breaks the physics loses the round. It must never stop a contest for everybody
         return -1, "broke_the_physics", 0
     return (0 if r["winner"] < 0 else 1 if r["winner"] == flip else -1), r["reason"], r["ms"]
@@ -41,9 +42,9 @@ def margin(share, n):
     return z / (1 + z * z / n) * math.sqrt(share * (1 - share) / n + z * z / (4 * n * n))
 
 
-def judge(robots, opponents, secret, rounds=30, workers=None):
+def judge(robots, opponents, secret, rounds=30, workers=None, rules=1):
     """Returns one result per robot, best first. score: 100 is winning everything, a draw counts half, every opponent weighs the same."""
-    jobs = [(r, o, secret, k) for r in robots for o in opponents for k in range(rounds)]
+    jobs = [(r, o, secret, k, rules) for r in robots for o in opponents for k in range(rounds)]
     with ProcessPoolExecutor(workers or max(1, (os.cpu_count() or 2) - 2)) as pool:
         games = iter(list(pool.map(fight, jobs, chunksize=2)))
     out = []

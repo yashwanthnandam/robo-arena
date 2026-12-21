@@ -1,0 +1,103 @@
+{
+  "version": 2,
+  "note": "Rules version 2: the electronics behave like cheap real parts. Numbers are typical datasheet values, not measured on our own parts yet. Version 1 ignores this file.",
+  "battery": {
+    "cells": 2,
+    "cell_volts": [
+      [
+        0.0,
+        3.3
+      ],
+      [
+        0.1,
+        3.6
+      ],
+      [
+        0.3,
+        3.75
+      ],
+      [
+        0.6,
+        3.85
+      ],
+      [
+        0.8,
+        3.95
+      ],
+      [
+        1.0,
+        4.2
+      ]
+    ],
+    "charge_at_start": [
+      0.85,
+      1.0
+    ],
+    "parts": {
+      "small": {
+        "mah": 300,
+        "ohms": 0.12,
+        "real": "2-cell LiPo, 300 mAh"
+      },
+      "big": {
+        "mah": 650,
+        "ohms": 0.08,
+        "real": "2-cell LiPo, 650 mAh"
+      }
+    },
+    "note": "Both robots start a round with the same charge."
+  },
+  "motors": {
+    "rated_volts": 7.4,
+    "heat": {
+      "joules_per_kelvin": 1.5,
+      "watts_per_kelvin": 0.05,
+      "copper_per_kelvin": 0.0039,
+      "room_c": 25
+    },
+    "real": {
+      "fast": "N20 micro gearmotor, 1000 rpm",
+      "standard": "N20 micro gearmotor, 600 rpm",
+      "strong": "N20 micro gearmotor, 400 rpm"
+    },
+    "note": "Pick the winding whose no-load speed at 7.4 V matches the part's rpm; N20 motors come in several windings."
+  },
+  "driver": {
+    "amps_per_motor": 1.2,
+    "real": "DRV8833 dual motor driver"
+  },
+  "weapon": {
+    "spinner": {
+      "real": "brushed 1806 motor on its own driver"
+    },
+    "hammer": {
+      "amps_at_full": 2.0,
+      "real": "geared servo, 2 A at full push"
+    },
+    "flipper": {
+      "amps_at_full": 2.5,
+      "real": "geared servo, 2.5 A at full push"
+    }
+  },
+  "chip": {
+    "amps": 0.15,
+    "brownout_volts": 5.6,
+    "reboot_ms": 300,
+    "command_delay_ms": 20,
+    "real": "ESP32 board"
+  },
+  "sensors": {
+    "distance": {
+      "noise": 0.03,
+      "dropout": 0.02,
+      "delay_ms": 30,
+      "real": "VL53L0X laser distance sensor",
+      "spread": 25
+    },
+    "edge": {
+      "miss": 0.03,
+      "delay_ms": 10,
+      "real": "TCRT5000 infrared floor sensor"
+    }
+  }
+}

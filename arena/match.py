@@ -41,8 +41,8 @@ def start_poses(kind, rng):
 class Senses:
     """Gives a brain only what its own sensors can see."""
 
-    def __init__(self, i, robot, m, d, rng, ring=(RING_R, RING_H)):
-        self.ring = ring
+    def __init__(self, i, robot, m, d, rng, ring=(RING_R, RING_H), spread=None):
+        self.ring, self.spread = ring, spread   # spread: the distance sensors' beam, when the rules version sets its own
         self.i, self.m, self.d, self.rng, self.body = i, m, d, rng, m.body(f"r{i}").id
         self.sensors = robot.get("sensors", [])
         self.last = {s["name"]: None for s in self.sensors}
@@ -55,7 +55,8 @@ class Senses:
             if s["part"] == "distance":
                 part, best = PARTS["sensors"]["distance"], math.inf
                 origin = p + R @ np.array([s["x"] * MM, s["y"] * MM, (CLEAR + 10) * MM])
-                for off in (-part["spread"] / 2, 0, part["spread"] / 2):
+                spread = self.spread or part["spread"]
+                for off in (-spread / 2, 0, spread / 2):
                     a = math.radians(s.get("yaw", 0) + off)
                     r = mujoco.mj_ray(self.m, self.d, origin, R @ np.array([math.cos(a), math.sin(a), 0.0]), self.other, 1, -1, np.array([-1], dtype=np.int32))
                     if r >= 0:
