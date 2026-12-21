@@ -131,6 +131,24 @@ uv run arena score garage/thor-ai.json combat_robots/thor.json --rounds 30 --hid
 
 Every robot plays exactly the same fights. A secret (`ARENA_SECRET`) decides the fights and makes hidden opponents that nobody could practise against. Practice never uses the judge's random seeds.
 
+**Score it like the website's quick score**, on your own computer, before you upload:
+
+```
+uv run python tools/score.py my-robot.json
+```
+
+It plays 12 rounds against each house robot in `combat_robots/`, with practice seeds only, and prints a score from 0 to 100 with its range. The website's official score uses other seeds and hidden opponents, so a robot tuned only to these four scores lower there.
+
+**Examples:** `examples/toad-ai.json` and `examples/buzz-ai.json` are trained brains on the starters' own bodies. On a fresh secret (8 opponents, 60 rounds each), Toad AI scored 70.6 ±4.1 against 51.1 ±4.5 for Toad's rules, and Buzz AI 71.2 ±4.0 against 56.4 ±4.4. They were made like this (training is random, so a rerun gives a similar robot, not the same file):
+
+```
+uv run --group train python tools/train.py combat_robots/toad.json --name "Toad AI" --steps 3000000 --workers 8 --out toad1.json
+uv run --group train python tools/train.py combat_robots/toad.json --name "Toad AI" --start toad1.json --exact --steps 2000000 --rate 0.0002 --check-every 250000 --workers 8 --out toad-ai.json
+uv run --group train python tools/train.py combat_robots/buzz.json --name "Buzz AI" --steps 2500000 --workers 8 --out buzz-ai.json
+```
+
+They are kept out of `combat_robots/` because everything there is a house robot and an opponent in training and balance runs.
+
 ## Good to know
 
 - **Repeatable:** the same files and seed give the same match on the same MuJoCo version and computer type. The replay records both. Another computer type may differ slightly, so one server should decide official results.

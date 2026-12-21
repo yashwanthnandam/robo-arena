@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 replays/
 .DS_Store
+MUJOCO_LOG.TXT
