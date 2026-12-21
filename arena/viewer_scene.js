@@ -4,7 +4,7 @@ const T=THREE,U=.01,PI=Math.PI,{min,max,cos,sin,exp,hypot,atan2}=Math;
 const phone=matchMedia('(pointer:coarse)').matches;   // phones and tablets draw a little less
 const g=new T.WebGLRenderer({antialias:true});g.setPixelRatio(min(phone?1.5:2,devicePixelRatio));g.toneMapping=T.ACESFilmicToneMapping;g.toneMappingExposure=1.1;
 g.shadowMap.enabled=true;g.shadowMap.type=T.PCFSoftShadowMap;host.prepend(g.domElement);
-const sc=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,90);cam.up.set(0,0,1);sc.background=new T.Color('#1b0807');sc.fog=new T.Fog('#1b0807',24,62);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(38,1,.1,90);cam.up.set(0,0,1);sc.background=new T.Color('#070b12');sc.fog=new T.Fog('#070b12',24,62);
 const random=n=>()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const R=M.ring.diameter/2*U,H=M.ring.height*U,B=M.ring.border*U,Z=geo=>geo.rotateX(PI/2);
 
@@ -22,7 +22,7 @@ const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.6,...o}),lam=
 const steel=()=>mat('#e3e7ea',{metalness:.85,roughness:.3}),black=mat('#1c1918',{roughness:.5});
 const add=(p,geo,m,x=0,y=0,z=0,cast=true)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;p.add(o);return o};
 const paint2d=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;f(x);t.redo=()=>{f(x);t.needsUpdate=true};return t};
-const FONT='"Dela Gothic One","Arial Black",sans-serif';
+const FONT='"Space Grotesk","Arial Black",sans-serif';
 
 // Ring and stage
 {const r=random(5);
@@ -30,14 +30,14 @@ const FONT='"Dela Gothic One","Arial Black",sans-serif';
    x.fillStyle='#b9a394';for(const s of[-1,1])x.fillRect(512+s*64-7,512-78,14,156)});
  add(sc,Z(new T.CylinderGeometry(R,R+.04,H,128)),mat('#f1e9df',{roughness:.5,envMapIntensity:.35}),0,0,H/2);
  add(sc,new T.CircleGeometry(R-B,128),mat('#fff',{map:top,roughness:.5,envMapIntensity:.3}),0,0,H+.003,false);
- const mat2=paint2d(1024,1024,x=>{x.fillStyle='#8f2013';x.fillRect(0,0,1024,1024);x.strokeStyle='#75180e';x.lineWidth=3;for(let i=0;i<=1024;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,1024);x.moveTo(0,i);x.lineTo(1024,i);x.stroke()}
+ const mat2=paint2d(1024,1024,x=>{x.fillStyle='#121a27';x.fillRect(0,0,1024,1024);x.strokeStyle='#1c283a';x.lineWidth=3;for(let i=0;i<=1024;i+=64){x.beginPath();x.moveTo(i,0);x.lineTo(i,1024);x.moveTo(0,i);x.lineTo(1024,i);x.stroke()}
    x.strokeStyle='#efe1d2';x.lineWidth=9;x.beginPath();x.arc(512,512,352,0,7);x.stroke()});
  add(sc,new T.CircleGeometry(8.4,96),mat('#fff',{map:mat2,roughness:.95,envMapIntensity:.12}),0,0,0,false)}
 
-if(M.ring.rim){const h=M.ring.rim*U,stripes=paint2d(1024,64,x=>{x.fillStyle='#f3ead9';x.fillRect(0,0,1024,64);x.fillStyle='#16110f';for(let i=0;i<16;i++){x.beginPath();x.moveTo(i*64,64);x.lineTo(i*64+32,64);x.lineTo(i*64+64,0);x.lineTo(i*64+32,0);x.fill()}});stripes.wrapS=T.RepeatWrapping;stripes.repeat.x=5;
+if(M.ring.rim){const h=M.ring.rim*U,stripes=paint2d(1024,64,x=>{x.fillStyle='#c6ff3d';x.fillRect(0,0,1024,64);x.fillStyle='#16110f';for(let i=0;i<16;i++){x.beginPath();x.moveTo(i*64,64);x.lineTo(i*64+32,64);x.lineTo(i*64+64,0);x.lineTo(i*64+32,0);x.fill()}});stripes.wrapS=T.RepeatWrapping;stripes.repeat.x=5;
  const wrap=mat('#fff',{map:stripes,roughness:.5,envMapIntensity:.3,side:T.DoubleSide});
  for(const r of[R,R-.12])add(sc,Z(new T.CylinderGeometry(r,r,h,128,1,true)),wrap,0,0,H+h/2);
- add(sc,new T.RingGeometry(R-.12,R,128),mat('#ffc23d',{roughness:.4}),0,0,H+h)}
+ add(sc,new T.RingGeometry(R-.12,R,128),mat('#c6ff3d',{roughness:.4}),0,0,H+h)}
 
 // LED ribbon: the score runs round the stage
 let words=['',''];const led=paint2d(2048,96,x=>{x.fillStyle='#120606';x.fillRect(0,0,2048,96);x.font=`58px ${FONT}`;x.textBaseline='middle';x.textAlign='center';x.fillStyle='#fff3e4';x.fillText(words[0],512,52,960);x.fillStyle='#ffb938';x.fillText(words[1],1536,52,960)});
@@ -106,7 +106,7 @@ const bots=[],tags=[];M.robots.forEach(r=>{const body=new T.Group(),ws={},eyes=[
     }else if(s.kind==='disc'){add(q,new T.CylinderGeometry(a,a,b,28),mat('#2a2624',{roughness:.4,metalness:.5}));for(const y of[-1,1])add(q,new T.CylinderGeometry(a*.35,a*.35,.02,16),steel(),0,y*b/2,0);
     }else if(s.kind==='arm')add(q,new T.BoxGeometry(a,b,c),paint);
     else if(s.kind==='shaft'){add(q,new T.BoxGeometry(a,b,c),mat('#3a3431',{roughness:.45}));add(q,new T.CylinderGeometry(.075,.075,.3,18),steel(),a/2,0,0);for(const y of[-1,1])add(body,new T.BoxGeometry(.13,.05,.16),paint,arm.position.x,y*.17,arm.position.z-.04);
-    }else if(s.kind==='head'){add(q,slab(a,b,c,.03,.015),steel());for(const z of[-1,1])add(q,new T.BoxGeometry(a*1.08,b*1.04,.03),mat('#ffc23d',{roughness:.4}),0,0,z*c*.3);
+    }else if(s.kind==='head'){add(q,slab(a,b,c,.03,.015),steel());for(const z of[-1,1])add(q,new T.BoxGeometry(a*1.08,b*1.04,.03),mat('#c6ff3d',{roughness:.4}),0,0,z*c*.3);
     }else if(s.kind==='wedge'||s.kind==='skirt'){add(q,new T.BoxGeometry(a,b,c),steel());const w=s.kind==='wedge';
       for(const y of[-1,0,1])if(w)screw(q,-a/2+.06,y*(b/2-.1),c/2,.028);else{const n=new T.Group();n.position.set(a/2,y*(b/2-.1),c/2-.05);n.rotation.y=PI/2;screw(n,0,0,0,.024);q.add(n)}
     }}

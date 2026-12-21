@@ -2,29 +2,29 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Robo Arena replay</title>
 <meta name="claude:search" content="3D replay of a robot sumo match in an arena with a crowd. Two small robots push each other out of a black ring with a white edge, with sparks, slow motion and sound. Play, pause, scrub, change speed, switch rounds and turn the camera, and see which rule each robot is following. Also: robot battle viewer, physics fight replay.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:dark;--ink:#1b0807;--paper:#fff6ea;--red:#c8321f;--gold:#ffc23d;--big:"Dela Gothic One","Arial Black",sans-serif}
+:root{color-scheme:dark;--ink:#070b12;--paper:#e8eef5;--red:#c6ff3d;--gold:#5ed4ff;--big:"Space Grotesk","Arial Black",sans-serif}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
-body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.35 "Zen Kaku Gothic New",system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.35 Inter,system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
 main{position:relative;overflow:hidden}main canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none;cursor:grab}main canvas:active{cursor:grabbing}
-header{position:absolute;inset:0 0 auto;z-index:1;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:clamp(8px,2vw,24px);padding:14px max(16px,3vw) 40px;background:linear-gradient(#1b0807e6,#1b080700)}
+header{position:absolute;inset:0 0 auto;z-index:1;pointer-events:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:clamp(8px,2vw,24px);padding:14px max(16px,3vw) 40px;background:linear-gradient(#070b12e6,#070b1200)}
 h1{margin:0;font:400 clamp(19px,3.4vw,38px)/1.05 var(--big);overflow-wrap:anywhere}h1:last-child{text-align:right}h1 span{display:block;height:6px;border-radius:3px;margin-top:7px}
-h1 small{display:block;font:500 14px/1.3 "Zen Kaku Gothic New",system-ui,sans-serif;margin-top:6px;min-height:1.3em;text-wrap:balance}
-h1 .hp{height:12px;background:#fff6ea2b;overflow:hidden}h1 .hp i{display:block;height:100%;border-radius:3px;transition:width .18s}h1:last-child .hp i{margin-left:auto}
+h1 small{display:block;font:500 14px/1.3 Inter,system-ui,sans-serif;margin-top:6px;min-height:1.3em;text-wrap:balance}
+h1 .hp{height:12px;background:#e8eef52b;overflow:hidden}h1 .hp i{display:block;height:100%;border-radius:3px;transition:width .18s}h1:last-child .hp i{margin-left:auto}
 #score{font:400 clamp(28px,4.8vw,54px)/1 var(--big);white-space:nowrap;background:var(--paper);color:var(--ink);border-radius:10px;padding:.14em .42em .18em}
-#say{position:absolute;inset:auto 0 18px;z-index:1;margin:0;padding:0 16px;text-align:center;pointer-events:none;text-shadow:0 2px 14px #1b0807,0 0 3px #1b0807}
+#say{position:absolute;inset:auto 0 18px;z-index:1;margin:0;padding:0 16px;text-align:center;pointer-events:none;text-shadow:0 2px 14px #070b12,0 0 3px #070b12}
 #say b{display:block;font:400 clamp(26px,5vw,56px)/1.08 var(--big);text-wrap:balance}#say span{font-weight:700;font-size:18px}
 footer{background:var(--ink);padding:10px max(16px,3vw) max(14px,env(safe-area-inset-bottom,0px));display:grid;gap:8px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#snd{margin-left:auto}.fights{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fights button{flex:none}.set{display:flex;gap:6px;flex-wrap:wrap}
-button{font:inherit;font-size:15px;min-height:44px;padding:6px 13px;border:0;border-radius:8px;background:#fff6ea1f;color:var(--paper);cursor:pointer}button:hover{background:#fff6ea33}
-button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}#play{background:var(--red);color:#fff;font-weight:700;min-width:104px}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 13px;border:0;border-radius:8px;background:#e8eef51f;color:var(--paper);cursor:pointer}button:hover{background:#e8eef533}
+button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}#play{background:var(--red);color:#071006;font-weight:700;min-width:104px}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}input{flex:1 1 140px;height:44px;margin:0;accent-color:var(--gold)}#clock{min-width:58px;text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:560px){button{padding:6px 10px}#say{bottom:10px}}@media(max-height:480px){h1 small{display:none}}
 </style></head><body>
 <main id="v"><header><h1 id="na"></h1><div id="score" role="status"></div><h1 id="nb"></h1></header><p id="say" aria-live="polite"></p></main>
-<footer><div class="row fights" id="fights" hidden></div><div class="row"><button id="play">Play</button><input id="t" type="range" min="0" step="1" aria-label="Time in the round"><span id="clock"></span></div>
-<div class="row"><div class="set" id="rounds"></div><button id="snd" aria-pressed="false">Sound</button><div class="set" id="speeds"></div></div></footer>
+<footer><div class="row fights" id="fights" hidden></div><div class="row"><button id="play">Play</button><input id="t" type="range" min="0" step="1" aria-label="Time in the round"><span id="clock"></span><button id="snd" aria-pressed="false" aria-label="Sound">🔈</button><button id="opts" aria-expanded="false" aria-controls="more">More</button></div>
+<div class="row" id="more" hidden><div class="set" id="rounds"></div><div class="set" id="speeds"></div></div></footer>
 <script type="application/json" id="replay">ARENA_REPLAY_HERE</script>
 <script>ARENA_THREE_HERE</script>
 <script>ARENA_SCENE_HERE</script>
@@ -36,7 +36,7 @@ const draws={decision:'Too close to call',knocked_out:'Both were knocked out',co
 let ri=0,t=0,playing=false,speed='auto',last=0,ended=0,dirty=true,S=null,M,names,fight,think,bar,fi=0;const sound=makeSound();
 function open(i){fi=i;M=ALL[i];names=M.robots.map(r=>r.name);fight=M.class==='combat';think=[];bar=[];S?.close();S=null;
 M.robots.forEach((r,i)=>{const h=$(i?'nb':'na'),s=el('span','');if(fight){s.className='hp';bar[i]=el('i','');bar[i].style.background=r.color;s.append(bar[i])}else s.style.background=r.color;think[i]=el('small','');h.replaceChildren(r.name,s,think[i])});
-try{S=makeScene($('v'),M,calm);document.fonts?.load('20px "Dela Gothic One"').then(()=>S?.fonts()).catch(()=>{})}catch(e){console.error(e)}
+try{S=makeScene($('v'),M,calm);document.fonts?.load('20px "Space Grotesk"').then(()=>S?.fonts()).catch(()=>{})}catch(e){console.error(e)}
 pick(0);if(!S){const w=[...M.won].sort((a,b)=>b-a);$('say').replaceChildren(el('b',M.winner<0?'A draw':`${names[M.winner]} won ${w.join(' – ')}`),el('span','This browser can\'t show 3D'))}}
 const rd=()=>M.rounds[ri],over=()=>t>=rd().ms;
 const score=()=>{const w=[0,0];M.rounds.forEach((r,i)=>{if(r.winner>=0&&(i<ri||i===ri&&over()))w[r.winner]++});return w};
@@ -61,7 +61,8 @@ function ui(){$('fights').hidden=ALL.length<2;group('fights',ALL.map((m,i)=>[i,m
 function pick(i){ri=i;t=0;ended=0;$('t').max=rd().ms;S?.cut();ui();dirty=true}
 $('play').onclick=()=>{if(!playing&&over()){if(ri===M.rounds.length-1&&fi<ALL.length-1)open(fi+1);else pick((ri+1)%M.rounds.length);sound.start()}setPlay(!playing)};
 $('t').oninput=e=>{t=+e.target.value;ended=0;setPlay(false)};
-$('snd').onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',v);sound.on(v);dirty=true};
+$('opts').onclick=e=>{const open=$('more').hidden;$('more').hidden=!open;e.currentTarget.setAttribute('aria-expanded',open);dirty=true};
+$('snd').onclick=e=>{const v=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',v);sound.on(v);e.currentTarget.textContent=v?'🔊':'🔈';dirty=true};
 function loop(now){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;
   if(playing){const was=t;t=Math.min(rd().ms,t+dt*1000*rate());for(const h of rd().hits||[])if(h[0]>was&&h[0]<=t)sound.hit(h[4]);for(const b of rd().breaks||[])if(b[0]>was&&b[0]<=t)sound.snap();if(rd().reason==='knocked_out'&&was<rd().decided_ms&&t>=rd().decided_ms)sound.boom();dirty=true;
     if(over()){ended=now;setPlay(false);if(rd().winner>=0)sound.thud();sound.cheer(rd().winner>=0)}}
