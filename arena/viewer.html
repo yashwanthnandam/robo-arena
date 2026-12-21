@@ -44,7 +44,7 @@ const score=()=>{const w=[0,0];M.rounds.forEach((r,i)=>{if(r.winner>=0&&(i<ri||i
 function rate(){if(speed!=='auto')return speed;const r=rd(),near=(at,before,after)=>{const d=t<at-before?at-before-t:t>at+after?t-at-after:0;return Math.max(0,1-d/160)};
   const base=r.ms<3000?.55:r.ms>12000?1.6:1,k=Math.max(0,...(r.hits||[]).filter(h=>h[4]>(fight?.75:.5)).sort((a,b)=>b[4]-a[4]).slice(0,fight?4:3).map(h=>near(h[0],30,190)),r.reason==='pushed_out'?near(r.ms,420,0):fight?near(r.decided_ms,350,250):0);return base+(.18-base)*k}
 function draw(now,dt){const r=rd(),F=r.frames;let i=F.findLastIndex(f=>f[0]<=t);i=Math.max(0,Math.min(F.length-2,i));const a=F[i],n=F[i+1],gap=Math.max(1,n[0]-a[0]),k=Math.max(0,Math.min(1,(t-a[0])/gap)),[x,y]=score();
-  S?.words(`${names[0]}  ${x} – ${y}  ${names[1]}`,`Round ${ri+1} of ${M.rounds.length}`);
+  S?.words('ROBO ARENA','ROBO ARENA');   // the big score at the top says the rest
   const hp=fight?r.health.findLast(h=>h[0]<=t).slice(1):null;if(hp)bar.forEach((b,i)=>b.style.width=hp[i]+'%');
   const more=S?.draw({a,n,k,t,now,dt,hp,ko:r.reason==='knocked_out'?r.decided_ms:0,breaks:r.breaks||[],hits:r.hits||[],win:r.winner,party:ended?(now-ended)/1000:-1});
   sound.run([1,2].map(j=>(Math.abs(n[j][7]-a[j][7])+Math.abs(n[j][8]-a[j][8]))/2/gap*1000),playing?rate():0);
@@ -52,7 +52,7 @@ function draw(now,dt){const r=rd(),F=r.frames;let i=F.findLastIndex(f=>f[0]<=t);
   $('t').value=t;$('clock').textContent=(t/1000).toFixed(2)+' s';$('score').textContent=`${x} – ${y}`;
   [1,2].forEach(j=>{const s=over()?'':M.robots[j-1].rules[a[j][9]];if(think[j-1].textContent!==s)think[j-1].textContent=s});
   const done=over(),lastRound=ri===M.rounds.length-1,out={drove_out:'drove off the ring',knocked_out:'was knocked out',thrown_out:'was thrown out',counted_out:'could not move',decision:'took more damage'}[r.reason]||'was pushed out';
-  const say=!done?(t<450?[`Round ${ri+1}`,start[r.start]]:['','']):lastRound?[M.winner<0?`The match is a draw`:`${names[M.winner]} wins the match`,r.winner<0?draws[r.reason]:`${names[1-r.winner]} ${out}`]:r.winner<0?['No winner',draws[r.reason]]:[`${names[r.winner]} wins the round`,`${names[1-r.winner]} ${out}`];
+  const say=!done?(t<450?[`Round ${ri+1}`,'']:['','']):lastRound?[M.winner<0?`The match is a draw`:`${names[M.winner]} wins the match`,r.winner<0?draws[r.reason]:`${names[1-r.winner]} ${out}`]:r.winner<0?['No winner',draws[r.reason]]:[`${names[r.winner]} wins the round`,`${names[1-r.winner]} ${out}`];
   if($('say').dataset.x!==say.join('|')){$('say').dataset.x=say.join('|');$('say').replaceChildren(...(say[0]?[el('b',say[0]),el('span',say[1])]:[]))}
   return more}
 function setPlay(p){playing=p;$('play').textContent=p?'Pause':!over()?'Play':ri<M.rounds.length-1?'Next round':fi<ALL.length-1?'Next fight':'Watch again';dirty=true}
